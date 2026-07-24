@@ -1,18 +1,20 @@
 // ENSNAKE Affiliate System - Prisma Schema
-// Provider: SQLite (sandbox constraint). Money stored as Float for simplicity in demo.
+// Provider: PostgreSQL (production-grade relational database).
+//
+// Money is stored as Float (NGN kobo precision is sufficient for this app and
+// keeps aggregations simple). For stricter accounting, switch to Decimal.
+//
+// DATABASE_URL example:
+//   postgresql://ensnake:password@localhost:5432/ensnake?schema=public
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-
-// Platform-wide constants are managed in code (src/lib/constants.ts):
-//   PLATFORM_FEE_PCT = 10  (platform revenue = feePct * wager)
-//   DEFAULT_COMMISSION_PCT = 20 (affiliate earns commissionPct of platform revenue)
 
 model Affiliate {
   id            String   @id @default(cuid())
@@ -37,6 +39,9 @@ model Affiliate {
   withdrawals   Withdrawal[]
   payouts       Payout[]
   notifications Notification[]
+
+  @@index([status])
+  @@index([role])
 }
 
 model ReferredUser {
@@ -55,6 +60,9 @@ model ReferredUser {
   affiliate           Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
   deposits            Deposit[]
   wagers              Wager[]
+
+  @@index([affiliateId])
+  @@index([referralCode])
 }
 
 model Click {
@@ -66,6 +74,9 @@ model Click {
   createdAt    DateTime @default(now())
 
   affiliate    Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId])
+  @@index([createdAt])
 }
 
 model Deposit {
@@ -75,6 +86,9 @@ model Deposit {
   createdAt      DateTime @default(now())
 
   referredUser   ReferredUser @relation(fields: [referredUserId], references: [id], onDelete: Cascade)
+
+  @@index([referredUserId])
+  @@index([createdAt])
 }
 
 model Wager {
@@ -86,6 +100,9 @@ model Wager {
   createdAt       DateTime @default(now())
 
   referredUser    ReferredUser @relation(fields: [referredUserId], references: [id], onDelete: Cascade)
+
+  @@index([referredUserId])
+  @@index([createdAt])
 }
 
 model Withdrawal {
@@ -102,6 +119,9 @@ model Withdrawal {
   processedAt   DateTime?
 
   affiliate     Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId])
+  @@index([status])
 }
 
 model Payout {
@@ -114,6 +134,8 @@ model Payout {
   createdAt     DateTime @default(now())
 
   affiliate     Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId])
 }
 
 model Notification {
@@ -126,6 +148,9 @@ model Notification {
   createdAt   DateTime @default(now())
 
   affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId])
+  @@index([read])
 }
 
 model VerificationToken {
@@ -136,4 +161,6 @@ model VerificationToken {
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([email])
 }
